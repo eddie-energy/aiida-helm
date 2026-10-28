@@ -61,16 +61,22 @@ spec:
           resources:
             {{- toYaml .Values.core.resources | nindent 12 }}
           env:
+            {{- with .Values.ingress.subPath }}
+            - name: SERVER_SERVLET_CONTEXT_PATH
+              value: {{ . | quote }}
+            {{- end }}
             - name: SERVER_PORT
               value: "8080"
             - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE
               value: "health"
+            - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_EXCLUDE
+              value: {{ ternary "" "health" .Values.core.health.enabled | quote }}
             - name: MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED
-              value: "true"
+              value: {{ .Values.core.health.enabled | quote }}
             - name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS
-              value: "never"
+              value: {{ .Values.core.health.showDetails | quote }}
             - name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_COMPONENTS
-              value: "never"
+              value: {{ .Values.core.health.showComponents | quote }}
             - name: SPRING_DATASOURCE_URL
               value: {{ include "aiida.timescaledb.jdbc-url" . | quote }}
             - name: SPRING_DATASOURCE_USERNAME
@@ -90,6 +96,8 @@ spec:
                 secretKeyRef:
                   name: {{ include "aiida.core.keystore-secret-name" . }}
                   key: {{ .Values.core.keystore.existingSecretKey | quote }}
+            - name: AIIDA_PUBLIC_URL
+              value: {{ include "aiida.core.public-url" . | quote }}
             - name: AIIDA_EXTERNAL_HOST
               value: {{ include "aiida.core.external-host" . | quote }}
             - name: AIIDA_CORS_ALLOWED_ORIGINS
@@ -134,27 +142,29 @@ spec:
               mountPath: /etc/mqtt-tls
               readOnly: true
             {{- end }}
+          {{- if .Values.core.health.enabled }}
           readinessProbe:
             httpGet:
-              path: /actuator/health/readiness
+              path: {{ printf "%s/actuator/health/readiness" (default "" .Values.ingress.subPath) | quote }}
               port: core
             periodSeconds: 10
             timeoutSeconds: 2
             failureThreshold: 6
           livenessProbe:
             httpGet:
-              path: /actuator/health/liveness
+              path: {{ printf "%s/actuator/health/liveness" (default "" .Values.ingress.subPath) | quote }}
               port: core
             periodSeconds: 10
             timeoutSeconds: 2
             failureThreshold: 3
           startupProbe:
             httpGet:
-              path: /actuator/health/liveness
+              path: {{ printf "%s/actuator/health/liveness" (default "" .Values.ingress.subPath) | quote }}
               port: core
             periodSeconds: 5
             timeoutSeconds: 2
             failureThreshold: 120
+          {{- end }}
       volumes:
         - name: core-data
           persistentVolumeClaim:

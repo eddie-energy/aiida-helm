@@ -7,6 +7,9 @@ ingress:
   className: traefik
   # host is required with ingress enabled, for example aiida.example.com.
   host: ""
+  # subPath optionally serves AIIDA under a path, for example /aiida.
+  # Leave empty to serve at /. Use no trailing slash.
+  subPath: ""
   # annotations adds ingress-controller-specific settings.
   annotations: {}
   tls:
@@ -17,6 +20,12 @@ ingress:
     # existingSecret supplies tls.crt/key instead of cert-manager.
     existingSecret: ""
 core:
+  health:
+    # enabled exposes health endpoints and enables Kubernetes HTTP health probes.
+    enabled: true
+    # showDetails/showComponents accept never, when_authorized, or always.
+    showDetails: never
+    showComponents: never
   image:
     # repository and tag identify the supported public AIIDA release.
     repository: ghcr.io/eddie-energy/aiida
