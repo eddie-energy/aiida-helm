@@ -9,7 +9,7 @@ FlexiData GmbH developed this chart as a separate project from the [EDDIE framew
 | Component | Chart default or requirement |
 | --- | --- |
 | Chart | `1.0.1` |
-| AIIDA core | `v1.52.2`, pinned by digest |
+| AIIDA core | `v1.59.6`, pinned by digest |
 | Kubernetes | `1.27` or later |
 | Helm | `3.18` or later |
 | Bundled database | TimescaleDB `2.32.2` on PostgreSQL `17` |
@@ -20,20 +20,18 @@ Each component supports one instance. The chart does not configure high availabi
 
 Ingress is enabled in the default values and requires an explicit hostname. The internal example disables it and uses port forwarding. External MQTT is disabled by default. Changing application or image versions requires compatibility and image availability checks.
 
-For testing AIIDA `v1.59.6`, use a disposable installation or an isolated
-restored copy. Set both image fields:
+### Upgrade to AIIDA 1.59.6
 
-```yaml
-core:
-  image:
-    tag: v1.59.6
-    digest: sha256:d9dd8c1a08f8f39cf6b4c12c11381df44bd0a5bd600c125495141758c8f6dd38
-```
+When upgrading an older database, migration `V9.10` removes unfinished
+permissions such as `FETCHED_DETAILS` and non-terminal permissions with no MQTT
+streaming configuration or no required outbound data source. `V9.12` removes
+permissions still missing required fields after backfilling, plus orphaned
+inbound data sources and their inbound records. Back up the database, keystore,
+and its password together. Test restoring them and running the upgrade on an
+isolated copy before upgrading the installation. [V9.10 migration](https://github.com/eddie-energy/eddie/blob/v1.59.6/aiida/src/main/resources/db/aiida/migration/V9_10__trim_permission_states.sql) · [V9.12 migration](https://github.com/eddie-energy/eddie/blob/v1.59.6/aiida/src/main/resources/db/aiida/migration/V9_12__require_accepted_permission_fields.sql)
 
-The upgrade migrations remove some legacy permissions and stale inbound data.
-Preserve and test restoring the matching database and keystore before an
-application upgrade. The unresolved cross-user authorization issue applies to
-both `v1.52.2` and `v1.59.6`. [AIIDA release](https://github.com/eddie-energy/eddie/releases/tag/v1.59.6) · [Authorization issue](https://github.com/eddie-energy/eddie/issues/2723)
+A cross-user authorization issue affecting data sources remains open in AIIDA
+`v1.59.6`. [Authorization issue](https://github.com/eddie-energy/eddie/issues/2723)
 
 ## Install with existing Secrets
 

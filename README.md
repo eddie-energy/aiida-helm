@@ -8,7 +8,7 @@ FlexiData GmbH developed this chart. The chart is a separate project from the [u
 
 [The chart guide](chart/README.md) is the authoritative installation and configuration documentation. It includes an installation using existing Secrets, public access, storage, workload controls, and verification commands. Start there and create a small private values file.
 
-Each component runs as one instance. The default AIIDA image is `v1.52.2`, pinned by digest. The internal example uses port forwarding for the UI; public HTTP requires an ingress controller, DNS, and TLS. External MQTT is disabled by default. Review the configured images and verify the intended application flows before using the deployment for production.
+Each component runs as one instance. The default AIIDA image is `v1.59.6`, pinned by digest. The internal example uses port forwarding for the UI; public HTTP requires an ingress controller, DNS, and TLS. External MQTT is disabled by default. Review the configured images and verify the intended application flows before using the deployment for production.
 
 | Documentation | Purpose |
 | --- | --- |

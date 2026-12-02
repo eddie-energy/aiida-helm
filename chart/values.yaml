@@ -20,9 +20,9 @@ core:
   image:
     # repository and tag identify the supported public AIIDA release.
     repository: ghcr.io/eddie-energy/aiida
-    tag: v1.52.2
+    tag: v1.59.6
     # digest takes precedence over tag and fixes the exact image.
-    digest: sha256:bcd5a1afe1ddca93a43851d64e0f7cca225cc31517704664ec6237a2c91d2fc9
+    digest: sha256:d9dd8c1a08f8f39cf6b4c12c11381df44bd0a5bd600c125495141758c8f6dd38
     pullPolicy: IfNotPresent
   # imagePullSecrets lists existing registry credentials when needed.
   imagePullSecrets: []
