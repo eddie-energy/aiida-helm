@@ -8,17 +8,32 @@ FlexiData GmbH developed this chart as a separate project from the [EDDIE framew
 
 | Component | Chart default or requirement |
 | --- | --- |
-| Chart | `1.0.0` |
+| Chart | `1.0.1` |
 | AIIDA core | `v1.52.2`, pinned by digest |
 | Kubernetes | `1.27` or later |
 | Helm | `3.18` or later |
-| Bundled database | TimescaleDB `2.30.2` on PostgreSQL `17` |
+| Bundled database | TimescaleDB `2.32.2` on PostgreSQL `17` |
 | Identity provider | External Keycloak realm and public OpenID Connect client |
 | MQTT broker | Mosquitto or HiveMQ |
 
 Each component supports one instance. The chart does not configure high availability. AIIDA persists its keystore and MQTT client state. The bundled database and selected broker also use persistent storage.
 
 Ingress is enabled in the default values and requires an explicit hostname. The internal example disables it and uses port forwarding. External MQTT is disabled by default. Changing application or image versions requires compatibility and image availability checks.
+
+For testing AIIDA `v1.59.6`, use a disposable installation or an isolated
+restored copy. Set both image fields:
+
+```yaml
+core:
+  image:
+    tag: v1.59.6
+    digest: sha256:d9dd8c1a08f8f39cf6b4c12c11381df44bd0a5bd600c125495141758c8f6dd38
+```
+
+The upgrade migrations remove some legacy permissions and stale inbound data.
+Preserve and test restoring the matching database and keystore before an
+application upgrade. The unresolved cross-user authorization issue applies to
+both `v1.52.2` and `v1.59.6`. [AIIDA release](https://github.com/eddie-energy/eddie/releases/tag/v1.59.6) · [Authorization issue](https://github.com/eddie-energy/eddie/issues/2723)
 
 ## Install with existing Secrets
 
@@ -125,14 +140,14 @@ Inspect resource names, images, Secret references, PVCs, and public endpoints be
 The package includes its examples and Keycloak guide. Install a local package with:
 
 ```sh
-helm upgrade --install aiida ./aiida-1.0.0.tgz --namespace aiida \
+helm upgrade --install aiida ./aiida-1.0.1.tgz --namespace aiida \
   -f values.local.yaml --wait --timeout 10m
 ```
 
 For an announced OCI release, set `CHART_REF` to its complete registry reference and select the version explicitly:
 
 ```sh
-helm upgrade --install aiida "$CHART_REF" --version 1.0.0 \
+helm upgrade --install aiida "$CHART_REF" --version 1.0.1 \
   --namespace aiida -f values.local.yaml --wait --timeout 10m
 ```
 
@@ -202,7 +217,9 @@ Replace its hostname first. Create the referenced TLS Secret and point DNS at th
 
 Configure the endpoint before creating data sources for external devices. Changing the chart does not rewrite endpoints already stored by AIIDA. If the MQTT hostname or TLS Secret name is empty, the chart reuses the web hostname or certificate Secret respectively. The certificate must cover the hostname used by clients.
 
-Mosquitto authenticates clients and authorizes topics through AIIDA's database. To select HiveMQ instead, set `mqtt.broker: hivemq`. Its configured public image is `ghcr.io/eddie-energy/hivemq-auth-plugin:sha-d085114`; no pull Secret is required. The chart supplies the AIIDA-compatible database queries and credentials.
+Mosquitto authenticates clients and authorizes topics through AIIDA's database. The Go Auth `3.6.0` update narrows wildcard matches for topics beginning with `$` and checks usernames and client IDs used in ACL patterns more strictly. Test the MQTT topics and credentials used by your existing clients. [Go Auth upgrade notes](https://github.com/lhns/mosquitto-go-auth/releases/tag/3.6.0)
+
+To select HiveMQ instead, set `mqtt.broker: hivemq`. The configured public image is pinned to the digest for `ghcr.io/eddie-energy/hivemq-auth-plugin:sha-d085114`. The chart supplies the AIIDA database queries and credentials.
 
 Mosquitto reloads changed mounted TLS certificates automatically. HiveMQ reads its certificate at startup. After renewing its TLS Secret, restart the broker and verify the served certificate:
 
@@ -258,6 +275,19 @@ To use an external TimescaleDB, set `timescaledb.enabled: false`, configure its 
 
 Changing a bootstrap Secret does not rotate passwords inside an initialized database.
 
+### Upgrade an existing bundled database
+
+Record the installed PostgreSQL and TimescaleDB extension versions. Stop
+ingestion and AIIDA, take a complete recovery point, and rehearse the database
+change on a restored copy. If the extension is older than `2.32.1`, use the
+vendor procedure to upgrade it to `2.32.2` before moving PostgreSQL to `17.12`.
+Install compatible extension binaries for the current PostgreSQL minor version
+for this stage. In each database using TimescaleDB, run
+`ALTER EXTENSION timescaledb UPDATE TO '2.32.2';` as the first command in a fresh
+`psql -X` session. Verify the extension version and background jobs before
+switching to the chart's new bundled image and resuming ingestion. The chart
+leaves extension upgrades to the database operator. [TimescaleDB upgrade procedure](https://github.com/timescale/docs/blob/latest/self-hosted/upgrades/upgrade-docker.md) · [PostgreSQL compatibility](https://github.com/timescale/timescaledb/releases/tag/2.32.1)
+
 ### Database backups
 
 The optional scheduled S3 backup contains a compressed custom-format PostgreSQL `.dump` archive. Configure it in your private values file:
@@ -290,7 +320,7 @@ AIIDA runs as user and group 10001, with a read-only root filesystem, dropped ca
 
 Core uses health probes; broker TCP probes check listener availability. Readiness does not verify Keycloak login, database privileges, topic authorization, or complete recovery. Registry credentials are unnecessary for the configured public images, including the supplied HiveMQ image.
 
-AIIDA, Mosquitto, database, and backup images are pinned by digest. HiveMQ uses a commit tag; set its image digest when pinning an exact registry artifact. Verify image availability, scan the configured references, and review findings according to the deployment's security policy.
+The configured AIIDA, Mosquitto, HiveMQ, database, and backup images are pinned by digest. Verify image availability, scan the configured references, and review findings according to the deployment's security policy.
 
 The core claim and chart-created keystore Secret are retained on uninstall by default through `core.persistence.retain`. Database and broker claims also remain. Retention is not a backup. Preserve the core volume and its original keystore password together with a consistent database backup.
 

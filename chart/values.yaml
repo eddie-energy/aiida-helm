@@ -96,9 +96,9 @@ timescaledb:
   image:
     # repository is the public Alpine TimescaleDB image for PostgreSQL 17.
     repository: timescale/timescaledb
-    tag: 2.30.2-pg17
+    tag: 2.32.2-pg17
     # digest fixes the exact image independently of registry tag changes.
-    digest: sha256:b346edcdb51a1fd6020e3965e0bd1c9f3406fa6d5fbce1e28f4852587ef934e2
+    digest: sha256:844aeb5302947ea03687b2d36e385632095b1aaf5c13ecea5380b25856ea33bc
     pullPolicy: IfNotPresent
   imagePullSecrets: []
   # storageSize and storageClass configure the database claim.
@@ -146,14 +146,14 @@ timescaledb:
     dumpImage:
       # dumpImage must provide pg_dump 17 and a POSIX shell.
       repository: postgres
-      tag: 17.11-alpine
-      digest: sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+      tag: 17.12-alpine
+      digest: sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
       pullPolicy: IfNotPresent
     uploadImage:
       # uploadImage must provide the AWS CLI and a POSIX shell.
       repository: amazon/aws-cli
-      tag: 2.37.13
-      digest: sha256:d32864c20087d486f5988c3e70817d67a73f584a47535cada9ad97e0ea1e5196
+      tag: 2.43.1
+      digest: sha256:2de590534d04800079d89d571cd7721f7e4b17112e8775e4f7f1fc68609de6cc
       pullPolicy: IfNotPresent
     podSecurityContext:
       runAsNonRoot: true
@@ -238,8 +238,8 @@ mqtt:
   mosquitto:
     image:
       repository: ghcr.io/lhns/mosquitto-go-auth
-      tag: 3.5.0-mosquitto_2.1.2
-      digest: sha256:2f36798a940c978dd53b9530545e25d5f3ede08292d5fb87b451b5acaf9a2946
+      tag: 3.6.0-mosquitto_2.1.2
+      digest: sha256:e84dace1e22e5d7d26fb6d817386eae09259dab4266246076bbb448995637c00
       pullPolicy: IfNotPresent
     # imagePullSecrets supports an authenticated mirror of the broker image.
     imagePullSecrets: []
@@ -266,7 +266,7 @@ mqtt:
     image:
       repository: ghcr.io/eddie-energy/hivemq-auth-plugin
       tag: sha-d085114
-      digest: ""
+      digest: sha256:a7c97f1e5c1e88d49d497e1e7026495d17216e5e2a69a8895e5bfd3207ad312d
       pullPolicy: IfNotPresent
     # nodeSelector matches the architecture published for the HiveMQ image.
     nodeSelector:
