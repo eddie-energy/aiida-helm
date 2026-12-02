@@ -28,7 +28,7 @@ helm template aiida ./chart -n aiida -f chart/examples/values.internal.yaml > re
 kubeconform -strict -summary -kubernetes-version 1.27.0 rendered.local.yaml
 mkdir -p dist
 helm package ./chart --destination dist
-tar -tzf dist/aiida-1.0.0.tgz
+tar -tzf dist/aiida-1.0.1.tgz
 ```
 
 The chart has no Helm dependencies to build. Repeat rendering and Kubernetes schema validation for the configurations being distributed, including the selected broker, database TLS, public access, and backup settings.
@@ -41,8 +41,8 @@ Record the reviewed source commit with an annotated or signed tag:
 
 ```sh
 git show HEAD:chart/Chart.yaml
-git tag -a chart-v1.0.0 HEAD -m "AIIDA chart 1.0.0"
-git push origin refs/tags/chart-v1.0.0
+git tag -a chart-v1.0.1 HEAD -m "AIIDA chart 1.0.1"
+git push origin refs/tags/chart-v1.0.1
 ```
 
 Confirm that the tag, package filename, and chart metadata contain the selected version. The tag records the source commit and does not publish the package.
@@ -62,13 +62,13 @@ Use credentials with permission to publish to that namespace. Before pushing, ch
 
 ```sh
 ERROR_FILE="$(mktemp)"
-if helm show chart "$CHART_REF" --version 1.0.0 >/dev/null 2>"$ERROR_FILE"; then
-  printf 'Version 1.0.0 already exists. Select a new chart version.\n' >&2
+if helm show chart "$CHART_REF" --version 1.0.1 >/dev/null 2>"$ERROR_FILE"; then
+  printf 'Version 1.0.1 already exists. Select a new chart version.\n' >&2
   rm "$ERROR_FILE"
   false
 elif grep -Eqi 'manifest unknown|MANIFEST_UNKNOWN' "$ERROR_FILE"; then
   rm "$ERROR_FILE"
-  helm push dist/aiida-1.0.0.tgz "$REGISTRY_NAMESPACE"
+  helm push dist/aiida-1.0.1.tgz "$REGISTRY_NAMESPACE"
 else
   cat "$ERROR_FILE" >&2
   rm "$ERROR_FILE"
@@ -87,8 +87,8 @@ After publishing, use the actual `CHART_REF` with a clean Helm registry configur
 ```sh
 REGISTRY_CONFIG="$(mktemp)"
 printf '{"auths":{}}\n' > "$REGISTRY_CONFIG"
-helm show chart "$CHART_REF" --version 1.0.0 --registry-config "$REGISTRY_CONFIG"
-helm show readme "$CHART_REF" --version 1.0.0 --registry-config "$REGISTRY_CONFIG"
+helm show chart "$CHART_REF" --version 1.0.1 --registry-config "$REGISTRY_CONFIG"
+helm show readme "$CHART_REF" --version 1.0.1 --registry-config "$REGISTRY_CONFIG"
 rm "$REGISTRY_CONFIG"
 ```
 
